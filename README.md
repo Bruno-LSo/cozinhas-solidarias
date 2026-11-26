@@ -1,2 +1,3 @@
-# cozinhas-solidarias
-Interface publicada do sistema de abastecimento das Cozinhas Solidárias (acesso com login)
+# Cozinhas Solidárias
+
+Interface publicada do sistema de abastecimento. Acesso só com login.
