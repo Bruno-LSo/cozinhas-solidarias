@@ -34,7 +34,7 @@ export async function render(corpo, params, busca) {
   if (ehGestor()) filtro.addEventListener("change", () => { uf = filtro.value; trocarBusca({ uf: uf || null }); desenhar(); });
   corpo.append(cabecalho(ehGestor() ? "Coordenação geral" : "Superintendência regional", "Painel da rede",
     "Onde falta comida agora, o que está a caminho e o que precisa de decisão. A fila de prioridade ordena as cozinhas pelo menor estoque em dias.", filtro), area);
-  let mapa = null;
+  let mapa = null, timer = 0, observador = null;
 
   async function desenhar() {
     area.replaceChildren(esqueleto(2, 120));
@@ -91,6 +91,7 @@ export async function render(corpo, params, busca) {
 
     const L = await esperarLeaflet();
     if (!L) { mapaEl.replaceChildren(vazio("Mapa indisponível", "Não foi possível carregar o mapa. O restante do painel continua valendo.")); return; }
+    observador?.disconnect(); clearTimeout(timer);
     mapa?.remove();
     mapa = L.map(mapaEl, { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
     camadaBase(L, mapa);
@@ -109,11 +110,18 @@ export async function render(corpo, params, busca) {
       L.marker(pos, { icon: L.divIcon({ className: "", html: '<span class="marcador-mapa f"></span>', iconSize: [14, 14] }), title: f.nome, keyboard: false })
         .bindPopup(`<b>${f.nome.replace(/</g, "&lt;")}</b><br>Fornecedor<br><a href="#/fornecedores/${f.id}">Abrir o fornecedor</a>`).addTo(mapa);
     }
-    const enquadrar = () => { mapa.invalidateSize(); if (pontos.length) mapa.fitBounds(pontos, { padding: [24, 24], maxZoom: 10 }); else mapa.setView([-14.5, -51], 4); };
+    const este = mapa;
+    const enquadrar = () => {
+      if (mapa !== este || !mapaEl.isConnected) return;
+      este.invalidateSize();
+      if (pontos.length) este.fitBounds(pontos, { padding: [24, 24], maxZoom: 10 }); else este.setView([-14.5, -51], 4);
+    };
     enquadrar();
-    requestAnimationFrame(() => setTimeout(enquadrar, 350));
-    new ResizeObserver(() => mapa.invalidateSize()).observe(mapaEl);
+    clearTimeout(timer); timer = setTimeout(enquadrar, 350);
+    observador?.disconnect();
+    observador = new ResizeObserver(() => { if (mapa === este && mapaEl.isConnected) este.invalidateSize(); });
+    observador.observe(mapaEl);
   }
   await desenhar();
-  return () => mapa?.remove();
+  return () => { observador?.disconnect(); clearTimeout(timer); const m = mapa; mapa = null; m?.remove(); };
 }

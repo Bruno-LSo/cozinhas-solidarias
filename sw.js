@@ -1,5 +1,5 @@
 // Service worker: guarda a casca do app para abrir rápido e mostra as notificações push.
-const VERSAO = "cozinhas-v1.0.0";
+const VERSAO = "cozinhas-v1.0.1";
 const CASCA = ["./", "./index.html", "./css/app.css", "./js/app.js", "./js/api.js", "./js/ui.js", "./js/icones.js", "./js/config.js",
   "./js/efeitos.js", "./js/pontos.js", "./js/push.js", "./img/icone-192.png", "./manifest.webmanifest"];
 
